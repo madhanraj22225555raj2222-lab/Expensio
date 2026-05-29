@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Expensio</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    background:#f4f7fb;
+    font-family:Arial, sans-serif;
+}
+
+.header{
+    background:#0d6efd;
+    color:white;
+    padding:25px;
+    border-bottom-left-radius:25px;
+    border-bottom-right-radius:25px;
+}
+
+.total-card{
+    background:white;
+    border-radius:20px;
+    padding:20px;
+    margin-top:-20px;
+}
+
+.card-box{
+    background:white;
+    border-radius:20px;
+    padding:20px;
+    margin-top:20px;
+}
+
+.expense-card{
+    background:white;
+    border-radius:15px;
+    padding:15px;
+    margin-bottom:12px;
+}
+
+canvas{
+    max-height:300px;
+}
+
+.btn-primary{
+    border-radius:12px;
+}
+
+input,select{
+    border-radius:12px !important;
+}
+
+.footer-space{
+    height:30px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<div class="header text-center">
+
+    <h2>💰 Expensio</h2>
+
+    <p>
+    Track Smart. Spend Smarter.
+    </p>
+
+</div>
+
+<div class="container">
+
+    <!-- TOTAL CARD -->
+
+    <div class="total-card shadow text-center">
+
+        <h5>Total Expenses</h5>
+
+        <h2 class="text-primary">
+        ₹<span id="totalAmount">0</span>
+        </h2>
+
+    </div>
+
+    <!-- ADD EXPENSE -->
+
+    <div class="card-box shadow">
+
+        <h5 class="mb-3">
+        Add Expense
+        </h5>
+
+        <input
+        type="number"
+        id="amount"
+        class="form-control mb-3"
+        placeholder="Enter Amount">
+
+        <select
+        id="category"
+        class="form-control mb-3"
+        onchange="showCustomField()">
+
+            <option>Food</option>
+            <option>Travel</option>
+            <option>Shopping</option>
+            <option>Bills</option>
+            <option>Gym</option>
+            <option>Fuel</option>
+            <option>Business</option>
+            <option>Stocks</option>
+            <option>Others</option>
+
+        </select>
+
+        <!-- CUSTOM CATEGORY -->
+
+        <div
+        id="customCategoryDiv"
+        style="display:none;">
+
+            <input
+            type="text"
+            id="customCategory"
+            class="form-control mb-3"
+            placeholder="Enter Custom Category">
+
+        </div>
+
+        <input
+        type="date"
+        id="date"
+        class="form-control mb-3">
+
+        <button
+        onclick="addExpense()"
+        class="btn btn-primary w-100">
+
+        Add Expense
+
+        </button>
+
+    </div>
+
+    <!-- EXPENSE LIST -->
+
+    <div class="card-box shadow">
+
+        <h5 class="mb-3">
+        Expense History
+        </h5>
+
+        <div id="expenseList"></div>
+
+    </div>
+
+    <!-- PIE CHART -->
+
+    <div class="card-box shadow">
+
+        <h5 class="mb-3">
+        Expense Distribution
+        </h5>
+
+        <canvas id="pieChart"></canvas>
+
+    </div>
+
+    <!-- BAR CHART -->
+
+    <div class="card-box shadow">
+
+        <h5 class="mb-3">
+        Expense Analytics
+        </h5>
+
+        <canvas id="barChart"></canvas>
+
+    </div>
+
+    <div class="footer-space"></div>
+
+</div>
+
+<script>
+
+let expenses =
+JSON.parse(
+localStorage.getItem("expenses")
+) || [];
+
+let pieChartInstance;
+let barChartInstance;
+
+function saveData(){
+
+    localStorage.setItem(
+    "expenses",
+    JSON.stringify(expenses)
+    );
+
+}
+
+function showCustomField(){
+
+    let category =
+    document.getElementById(
+    "category"
+    ).value;
+
+    let customBox =
+    document.getElementById(
+    "customCategoryDiv"
+    );
+
+    if(category === "Others"){
+
+        customBox.style.display =
+        "block";
+
+    }
+    else{
+
+        customBox.style.display =
+        "none";
+
+    }
+
+}
+
+function addExpense(){
+
+    let amount =
+    document.getElementById(
+    "amount"
+    ).value;
+
+    let category =
+    document.getElementById(
+    "category"
+    ).value;
+
+    let date =
+    document.getElementById(
+    "date"
+    ).value;
+
+    if(category === "Others"){
+
+        let custom =
+        document.getElementById(
+        "customCategory"
+        ).value;
+
+        if(custom !== ""){
+
+            category = custom;
+
+        }
+
+    }
+
+    if(amount === "" || date === ""){
+
+        alert(
+        "Please fill all fields"
+        );
+
+        return;
+
+    }
+
+    expenses.push({
+
+        amount:Number(amount),
+        category,
+        date
+
+    });
+
+    saveData();
+
+    displayExpenses();
+
+    document.getElementById(
+    "amount"
+    ).value="";
+
+    document.getElementById(
+    "date"
+    ).value="";
+
+}
+
+function deleteExpense(index){
+
+    expenses.splice(index,1);
+
+    saveData();
+
+    displayExpenses();
+
+}
+
+function getCategoryIcon(category){
+
+    category =
+    category.toLowerCase();
+
+    if(category.includes("food"))
+    return "🍔";
+
+    if(category.includes("travel"))
+    return "✈️";
+
+    if(category.includes("shopping"))
+    return "🛒";
+
+    if(category.includes("bills"))
+    return "💡";
+
+    if(category.includes("gym"))
+    return "💪";
+
+    if(category.includes("fuel"))
+    return "⛽";
+
+    if(category.includes("business"))
+    return "💼";
+
+    if(category.includes("stock"))
+    return "📈";
+
+    return "📦";
+
+}
+
+function displayExpenses(){
+
+    let list =
+    document.getElementById(
+    "expenseList"
+    );
+
+    list.innerHTML = "";
+
+    let total = 0;
+
+    expenses.forEach((exp,index)=>{
+
+        total += Number(exp.amount);
+
+        list.innerHTML += `
+
+        <div class="expense-card shadow-sm">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div>
+
+                    <h5>
+                    ${getCategoryIcon(exp.category)}
+                    ${exp.category}
+                    </h5>
+
+                    <small>
+                    ₹${exp.amount}
+                    •
+                    ${exp.date}
+                    </small>
+
+                </div>
+
+                <button
+                class="btn btn-danger btn-sm"
+                onclick="deleteExpense(${index})">
+
+                Delete
+
+                </button>
+
+            </div>
+
+        </div>
+
+        `;
+
+    });
+
+    document.getElementById(
+    "totalAmount"
+    ).innerText = total;
+
+    updateCharts();
+
+}
+
+function updateCharts(){
+
+    let categoryTotals = {};
+
+    expenses.forEach(exp=>{
+
+        if(!categoryTotals[exp.category]){
+
+            categoryTotals[
+            exp.category
+            ] = 0;
+
+        }
+
+        categoryTotals[
+        exp.category
+        ] += Number(exp.amount);
+
+    });
+
+    let labels =
+    Object.keys(categoryTotals);
+
+    let data =
+    Object.values(categoryTotals);
+
+    if(pieChartInstance)
+    pieChartInstance.destroy();
+
+    if(barChartInstance)
+    barChartInstance.destroy();
+
+    pieChartInstance =
+    new Chart(
+    document.getElementById(
+    "pieChart"
+    ),
+    {
+
+        type:"pie",
+
+        data:{
+            labels:labels,
+            datasets:[{
+                data:data
+            }]
+        }
+
+    });
+
+    barChartInstance =
+    new Chart(
+    document.getElementById(
+    "barChart"
+    ),
+    {
+
+        type:"bar",
+
+        data:{
+            labels:labels,
+            datasets:[{
+                label:"Expenses",
+                data:data
+            }]
+        }
+
+    });
+
+}
+
+displayExpenses();
+
+</script>
+
+</body>
+</html>
